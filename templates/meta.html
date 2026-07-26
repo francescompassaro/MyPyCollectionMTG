@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi Meta & Matchup - MTG Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-6">
+
+    <div class="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 border-b border-gray-800 pb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-amber-500 tracking-wide">📊 Meta Game & Matchup Analyzer</h1>
+            <p class="text-xs text-gray-400 mt-1">Dati reali estratti dagli ultimi 60 giorni di tornei competitivi Pauper.</p>
+        </div>
+        <div class="flex gap-3">
+            <!-- PULSANTE SCRAPER METAGAME -->
+            <a href="/importa_meta_live" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition flex items-center gap-2 shadow-md">
+                ⚡ Sincronizza Meta Live
+            </a>
+            <a href="/" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition border border-gray-700">
+                ⬅️ Torna alla Collezione
+            </a>
+        </div>
+    </div>
+
+        <div class="grid gap-6">
+            {% for mazzo in mazzi %}
+            <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 shadow-lg flex flex-col md:flex-row justify-between gap-6 items-start md:items-center">
+                
+                <div class="flex-1">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 class="text-xl font-black text-gray-100">{{ mazzo['nome'] }}</h2>
+                        <span class="text-xs bg-gray-700 text-gray-300 font-mono px-2 py-0.5 rounded-md">Meta: {{ mazzo['diffusione'] }}%</span>
+                        <span class="text-[11px] bg-gray-900 text-amber-400/80 font-mono px-2 py-0.5 rounded-md border border-gray-800">
+                            📊 {{ mazzo['partite'] }} match
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1.5">Formato: <span class="text-amber-500 font-semibold">{{ mazzo['formato'] }}</span></p>
+                </div>
+
+                <div class="text-center md:px-6 border-r border-l border-gray-700/60 hidden md:block">
+                    <span class="text-xs text-gray-500 uppercase tracking-wider font-bold">Win Rate</span>
+                    <p class="text-3xl font-black {% if mazzo.win_rate >= 53.0 %}text-emerald-400{% elif mazzo.win_rate >= 49.0 %}text-amber-400{% else %}text-red-400{% endif %}">
+                        {{ mazzo.win_rate }}%
+                    </p>
+                </div>
+
+                <div class="flex-2 w-full md:w-auto grid grid-cols-2 gap-4">
+                    <div class="bg-emerald-950/20 p-3 rounded-lg border border-emerald-900/30">
+                        <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-tight mb-1.5">🔥 Matchup Favorevoli</h4>
+                        <div class="flex flex-wrap gap-1">
+                            {% for opp in mazzo.matchups_ok %}
+                            <span class="text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/20">{{ opp }}</span>
+                            {% else %}
+                            <span class="text-[10px] text-gray-500 italic">Dati non pervenuti</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="bg-red-950/20 p-3 rounded-lg border border-red-900/30">
+                        <h4 class="text-xs font-bold text-red-400 uppercase tracking-tight mb-1.5">💀 Matchup Sfavorevoli</h4>
+                        <div class="flex flex-wrap gap-1">
+                            {% for opp in mazzo.matchups_ko %}
+                            <span class="text-[10px] font-semibold bg-red-500/10 text-red-300 px-2 py-0.5 rounded border border-red-500/20">{{ opp }}</span>
+                            {% else %}
+                            <span class="text-[10px] text-gray-500 italic">Dati non pervenuti</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            {% else %}
+            <div class="text-center py-16 text-gray-500 italic bg-gray-800/30 rounded-xl border border-dashed border-gray-700">
+                Nessun dato sul Meta disponibile nel database. Popola le tabelle per iniziare l'analisi!
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</body>
+</html>

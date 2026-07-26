@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestore Collezione MTG Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-6">
+
+    <div class="max-w-7xl mx-auto">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 border-b border-gray-800 pb-6">
+            <h1 class="text-4xl font-bold text-amber-500 tracking-wide">Gestore Collezione MTG Pro</h1>
+            <div class="flex flex-wrap gap-3">
+                <!-- NUOVO PULSANTE PER IL META -->
+                <a href="/meta" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition shadow-lg flex items-center gap-2">
+                    📊 Analizza Meta
+                </a>
+                <a href="/verifica" class="bg-amber-500 hover:bg-amber-600 text-gray-900 px-5 py-2.5 rounded-lg font-bold text-sm transition shadow-lg flex items-center gap-2">
+                    🔍 Verifica Lista Mazzo
+                </a>
+                <a href="/aggiorna_prezzi" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition shadow-lg flex items-center gap-2">
+                    🔄 Aggiorna Prezzi Live
+                </a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="p-4 mb-6 rounded-lg text-center font-semibold border {% if category == 'success' %} bg-emerald-950/80 border-emerald-500 text-emerald-400 {% else %} bg-red-950/80 border-red-500 text-red-400 {% endif %} shadow-md">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 flex flex-col justify-center">
+                <h3 class="text-gray-400 text-xs font-semibold uppercase tracking-wider">Valore Stimato Collezione</h3>
+                <p class="text-5xl font-extrabold text-emerald-400 mt-2">€ {{ val_attuale }}</p>
+                <p class="text-xs text-gray-400 mt-2 border-t border-gray-700 pt-2">Spesa d'acquisto storica: <span class="text-gray-200 font-semibold">€ {{ val_acquisto }}</span></p>
+            </div>
+            
+            <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 md:col-span-2 flex flex-col sm:flex-row items-center justify-around gap-6">
+                <div class="w-40 h-40 flex-shrink-0">
+                    <canvas id="coloriChart"></canvas>
+                </div>
+                <div class="text-sm w-full sm:w-auto flex-1">
+                    <h4 class="font-bold text-gray-300 mb-3 text-center sm:text-left">Bilanciamento del Mana (Quantità)</h4>
+                    <ul class="grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-xs text-gray-400">
+                        <li><span class="inline-block w-2.5 h-2.5 bg-yellow-100 rounded-full mr-2"></span>Bianco (W): <span class="text-gray-200 font-bold">{{ stat_colori.W }}</span></li>
+                        <li><span class="inline-block w-2.5 h-2.5 bg-blue-500 rounded-full mr-2"></span>Blu (U): <span class="text-gray-200 font-bold">{{ stat_colori.U }}</span></li>
+                        <li><span class="inline-block w-2.5 h-2.5 bg-gray-600 rounded-full mr-2"></span>Nero (B): <span class="text-gray-200 font-bold">{{ stat_colori.B }}</span></li>
+                        <li><span class="inline-block w-2.5 h-2.5 bg-red-500 rounded-full mr-2"></span>Rosso (R): <span class="text-gray-200 font-bold">{{ stat_colori.R }}</span></li>
+                        <li><span class="inline-block w-2.5 h-2.5 bg-green-500 rounded-full mr-2"></span>Verde (G): <span class="text-gray-200 font-bold">{{ stat_colori.G }}</span></li>
+                        <li><span class="inline-block w-2.5 h-2.5 bg-amber-700 rounded-full mr-2"></span>Incolore (C): <span class="text-gray-200 font-bold">{{ stat_colori.C }}</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold mb-1 text-amber-400">Cerca e Aggiungi Carta</h2>
+                    <p class="text-gray-400 text-xs mb-4">Trova una singola carta su Scryfall per aggiungerla a mano.</p>
+                </div>
+                <form action="/cerca" method="POST" class="flex gap-2">
+                    <input type="text" name="nome_carta" placeholder="Es. Lightning Bolt, Counterspell..." required
+                           class="flex-1 p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-amber-500 text-white text-sm">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold px-4 py-2.5 rounded-lg text-sm transition">
+                        Cerca
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold mb-1 text-emerald-400">Importa Lista da CSV</h2>
+                    <p class="text-gray-400 text-xs mb-4">Carica il tuo file CSV di ManaBox per l'elaborazione progressiva.</p>
+                </div>
+                
+                <div id="csv-form-container" class="flex gap-2">
+                    <input type="file" id="file_csv" accept=".csv"
+                           class="flex-1 p-2 rounded-lg bg-gray-700 border border-gray-600 text-gray-300 text-xs file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-gray-600 file:text-emerald-400 hover:file:bg-gray-500 cursor-pointer">
+                    <button type="button" onclick="iniziaImportazione()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-lg text-sm transition">
+                        Carica CSV
+                    </button>
+                </div>
+
+                <div id="progress-container" class="hidden mt-4">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span id="progress-text" class="text-gray-400">Elaborazione: 0/0</span>
+                        <span id="progress-percentage" class="text-emerald-400 font-bold">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-2.5">
+                        <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                    <p id="current-card-text" class="text-[10px] text-gray-500 mt-1 truncate italic">Pronto...</p>
+                </div>
+            </div>
+        </div>
+
+        {% if risultati_ricerca %}
+        <div class="bg-amber-950/30 border border-amber-500/40 p-5 rounded-xl mb-8 flex flex-col sm:flex-row gap-6 items-center shadow-inner">
+            <img src="{{ risultati_ricerca.immagine_url }}" alt="{{ risultati_ricerca.nome }}" class="w-40 rounded-xl shadow-lg">
+            <div class="text-center sm:text-left">
+                <h3 class="text-2xl font-extrabold text-amber-400 mb-1">{{ risultati_ricerca.nome }}</h3>
+                <p class="text-sm text-gray-400">Edizione: <span class="font-bold text-gray-200">[{{ risultati_ricerca.set_code }}]</span></p>
+                <p class="text-sm text-gray-400 mb-4">Rarità: <span class="font-bold text-gray-200">{{ risultati_ricerca.rarita }}</span></p>
+                
+                <form action="/aggiungi" method="POST">
+                    <input type="hidden" name="id" value="{{ risultati_ricerca.id }}">
+                    <input type="hidden" name="nome" value="{{ risultati_ricerca.nome }}">
+                    <input type="hidden" name="set_code" value="{{ risultati_ricerca.set_code }}">
+                    <input type="hidden" name="rarita" value="{{ risultati_ricerca.rarita }}">
+                    <input type="hidden" name="immagine_url" value="{{ risultati_ricerca.immagine_url }}">
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2 rounded-lg text-sm transition shadow">
+                        ✅ Aggiungi in Collezione
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="bg-gray-800 p-5 rounded-xl mb-8 shadow-lg border border-gray-700">
+            <h2 class="text-base font-semibold mb-3 text-gray-300">Filtra la tua Libreria</h2>
+            
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Cerca per Nome Carta</label>
+                <input type="text" id="ricerca_nome_locale" oninput="filtraPerNomeLocale()" placeholder="Digita il nome di una carta per filtrarla all'istante..."
+                       class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-amber-500 text-sm text-white">
+            </div>
+
+            <form action="/" method="GET" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Colore Mana</label>
+                    <select name="colore" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-amber-500 text-sm text-white">
+                        <option value="">Tutti</option>
+                        <option value="W" {% if filtri.colore == 'W' %}selected{% endif %}>⚪ Bianco</option>
+                        <option value="U" {% if filtri.colore == 'U' %}selected{% endif %}>🔵 Blu</option>
+                        <option value="B" {% if filtri.colore == 'B' %}selected{% endif %}>⚫ Nero</option>
+                        <option value="R" {% if filtri.colore == 'R' %}selected{% endif %}>🔴 Rosso</option>
+                        <option value="G" {% if filtri.colore == 'G' %}selected{% endif %}>🟢 Verde</option>
+                        <option value="C" {% if filtri.colore == 'C' %}selected{% endif %}>🟤 Incolore / Terre</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Tipo Spell</label>
+                    <select name="tipo" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-amber-500 text-sm text-white">
+                        <option value="">Tutti</option>
+                        {% for t in tipi %}
+                        <option value="{{ t }}" {% if filtri.tipo == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Rarità</label>
+                    <select name="rarita" class="w-full p-2.5 rounded-lg bg-gray-700 border border-gray-600 focus:outline-none focus:border-amber-500 text-sm text-white">
+                        <option value="">Tutte</option>
+                        {% for r in rarita_list %}
+                        <option value="{{ r }}" {% if filtri.rarita == r %}selected{% endif %}>{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold py-2.5 rounded-lg text-sm transition">
+                        Filtra
+                    </button>
+                    <a href="/" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2.5 rounded-lg text-sm transition text-center flex items-center justify-center">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <h2 class="text-xl font-bold mb-4 text-gray-300 border-b border-gray-800 pb-2">Le mie Carte ({% if collezione %}{{ collezione|length }}{% else %}0{% endif %})</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+            {% for carta in collezione %}
+            <div data-nome="{{ carta.nome|lower }}" class="carta-item bg-gray-800 rounded-xl p-3.5 flex flex-col items-center justify-between shadow-md hover:scale-105 transition transform duration-200 border border-gray-700 group">
+                <div class="overflow-hidden rounded-lg mb-3 w-full">
+                    <img src="{{ carta.immagine_url }}" alt="{{ carta.nome }}" class="w-full object-cover rounded-lg group-hover:brightness-110 transition">
+                </div>
+                <div class="text-center w-full">
+                    <h4 class="font-bold truncate text-xs text-gray-100 mb-1" title="{{ carta.nome }}">{{ carta.nome }}</h4>
+                    <div class="flex justify-between text-[10px] text-gray-400 px-0.5 mb-3">
+                        <span class="font-mono">[{{ carta.set_code }}]</span>
+                        <span class="text-emerald-400 font-bold">€ {{ carta.prezzo_attuale or '0.00' }}</span>
+                    </div>
+                    
+                    <div class="bg-gray-900 rounded-lg p-1 flex justify-between items-center text-gray-300 border border-gray-700">
+                        <a href="/decrementa/{{ carta.id }}" class="bg-gray-800 hover:bg-red-900/60 text-gray-400 hover:text-red-400 w-7 h-7 flex items-center justify-center rounded-md text-xs font-bold transition shadow-sm select-none">
+                            –
+                        </a>
+                        <div class="flex flex-col items-center px-1">
+                            <span class="text-[9px] text-gray-500 uppercase tracking-tight font-semibold">Q.tà</span>
+                            <span class="text-amber-400 font-black text-sm leading-none">x{{ carta.quantita }}</span>
+                        </div>
+                        <a href="/incrementa/{{ carta.id }}" class="bg-gray-800 hover:bg-emerald-950 text-gray-400 hover:text-emerald-400 w-7 h-7 flex items-center justify-center rounded-md text-xs font-bold transition shadow-sm select-none">
+                            +
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center py-16 text-gray-500 italic bg-gray-800/30 rounded-xl border border-dashed border-gray-700">
+                Nessuna carta trovata. Carica il tuo file CSV o effettua una ricerca per iniziare!
+            </div>
+            {% endfor %}
+        </div>
+
+    <script>
+        const ctx = document.getElementById('coloriChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Bianco (W)', 'Blu (U)', 'Nero (B)', 'Rosso (R)', 'Verde (G)', 'Incolore (C)'],
+                datasets: [{
+                    data: [
+                        {{ stat_colori.W }}, 
+                        {{ stat_colori.U }}, 
+                        {{ stat_colori.B }}, 
+                        {{ stat_colori.R }}, 
+                        {{ stat_colori.G }}, 
+                        {{ stat_colori.C }}
+                    ],
+                    backgroundColor: [
+                        '#fef08a', // Bianco / Giallo (W)
+                        '#3b82f6', // Blu (U)
+                        '#4b5563', // Nero (B)
+                        '#ef4444', // Rosso (R)
+                        '#22c55e', // Verde (G)
+                        '#b45309'  // Incolore / Marrone (C)
+                    ],
+                    borderWidth: 1,
+                    borderColor: '#1f2937'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    </script>
+
+    <script>
+        // Filtro di ricerca per nome in tempo reale (Local client-side)
+        function filtraPerNomeLocale() {
+            const testoCercato = document.getElementById('ricerca_nome_locale').value.toLowerCase().trim();
+            const carteElements = document.querySelectorAll('.carta-item');
+
+            carteElements.forEach(card => {
+                const nomeCarta = card.getAttribute('data-nome');
+                if (nomeCarta.includes(testoCercato)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // Importazione progressiva asincrona del file CSV
+        async function iniziaImportazione() {
+            const fileInput = document.getElementById('file_csv');
+            if (fileInput.files.length === 0) {
+                alert("Seleziona un file CSV prima di procedere!");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = async function(e) {
+                const testo = e.target.result;
+                const righe = testo.split(/\r?\n/);
+                
+                if (righe.length <= 1) return;
+
+                // Estraiamo l'intestazione pulendo le virgolette
+                const intestazione = righe[0].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+                
+                // Filtriamo le righe escludendo quelle vuote
+                const righeDati = righe.slice(1).filter(riga => riga.trim() !== '');
+                const totaleRighe = righeDati.length;
+
+                // Cambiamo interfaccia: mostra la barra e nascondi l'input file
+                document.getElementById('csv-form-container').classList.add('hidden');
+                document.getElementById('progress-container').classList.remove('hidden');
+
+                let elaborate = 0;
+
+                for (let i = 0; i < totaleRighe; i++) {
+                    const valori = righeDati[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+                    
+                    let rigaOggetto = {};
+                    intestazione.forEach((colonna, index) => {
+                        rigaOggetto[colonna] = valori[index] || '';
+                    });
+
+                    if (!rigaOggetto['Scryfall ID']) continue;
+
+                    // Aggiorna il testo informativo della carta corrente
+                    document.getElementById('current-card-text').innerText = `Inviato: ${rigaOggetto['Name'] || 'Carta...'}`;
+
+                    try {
+                        const response = await fetch('/importa_singola_api', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(rigaOggetto)
+                        });
+
+                        if (response.ok) {
+                            elaborate++;
+                            const percentuale = Math.round((elaborate / totaleRighe) * 100);
+                            document.getElementById('progress-bar').style.width = percentuale + '%';
+                            document.getElementById('progress-percentage').innerText = percentuale + '%';
+                            document.getElementById('progress-text').innerText = `Elaborazione: ${elaborate}/${totaleRighe}`;
+                        }
+                    } catch (errore) {
+                        console.error("Errore durante l'invio della riga:", errore);
+                    }
+                }
+
+                document.getElementById('current-card-text').innerText = "Fatto! Aggiornamento catalogo in corso...";
+                setTimeout(() => {
+                    window.location.href = "/";
+                }, 1200);
+            };
+
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>

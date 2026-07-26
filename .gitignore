@@ -1,0 +1,35 @@
+# Virtual environment
+venv/
+env/
+*.venv
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Database (contiene dati locali, non va versionato)
+*.db
+*.sqlite
+*.sqlite3
+
+# File di configurazione/segreti
+.env
+*.cfg
+config_local.py
+
+# Log
+*.log
+
+# File di sistema
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# File temporanei/generati
+project_structure.txt
